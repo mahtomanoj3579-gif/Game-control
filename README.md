@@ -10,4 +10,4 @@ give / remove token, ban (days or permanent, with a reason), unban, delete.
 4. Open this app → login → ⚙ → paste Database URL + Admin key → SAVE & CONNECT.
 5. In the game repo set `const DB_URL` in `js/gate.js` to the same URL and rebuild.
 
-Players sign in with any email + password (saved as a salted hash, never plain text), then need a token from this panel.
+Players log in instantly with any name + email + password (password stored as a hash). From this panel you can ban (days + reason), unban, give or take coins (tokens) and diamonds, and see each player's stats. Re-publish database.rules.json after every update.

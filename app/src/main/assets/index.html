@@ -35,13 +35,13 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <input id="cUrl" placeholder="DATABASE URL  https://xxxx-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off">
 <input id="cKey" type="password" placeholder="ADMIN KEY (Database secret)" autocomplete="off">
 <div class="row"><button class="btn" id="cSave">SAVE &amp; CONNECT</button><button class="btn dark" id="cHide">HIDE</button></div><div class="msg" id="cMsg"></div></div>
-<div class="stats"><div class="stat"><b id="sAll">0</b><small>USERS</small></div><div class="stat"><b id="sAct">0</b><small>ACTIVE</small></div><div class="stat"><b id="sBan" style="color:var(--bad)">0</b><small>BANNED</small></div><div class="stat"><b id="sTok" style="color:var(--gold)">0</b><small>NO TOKEN</small></div></div>
+<div class="stats"><div class="stat"><b id="sAll">0</b><small>USERS</small></div><div class="stat"><b id="sAct">0</b><small>ACTIVE</small></div><div class="stat"><b id="sBan" style="color:var(--bad)">0</b><small>BANNED</small></div><div class="stat"><b id="sTok" style="color:var(--gold);font-size:15px">0</b><small>TOTAL 🪙</small></div></div>
 <div class="row" style="margin-top:10px"><input id="q" placeholder="🔎 SEARCH EMAIL"><button class="btn dark" id="rf" style="flex:0 0 90px">↻</button><button class="btn dark" id="cfgBtn" style="flex:0 0 60px">⚙</button></div>
 <div class="card"><h3 style="margin-top:0">📢 BROADCAST — सबको भेजें</h3>
-<input id="bTitle" placeholder="TITLE / शीर्षक (चेतावनी, नया अपडेट…)">
-<textarea id="bMsg" placeholder="MESSAGE / जानकारी" style="width:100%;min-height:80px;margin:6px 0;border-radius:10px;border:1px solid rgba(120,255,220,.35);background:#050d14;color:#fff;font-size:16px;padding:10px;font-weight:700"></textarea>
 <input id="bFile" type="file" accept="image/*" class="hide"><div class="row"><button class="btn dark" id="bPick">🖼 IMAGE चुनें</button><button class="btn dark" id="bClr">IMAGE हटाएं</button></div>
-<img id="bPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px"><div class="chips"><div class="chip" id="bRep">🔁 हर बार दिखाएँ</div></div>
+<img id="bPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px">
+<input id="bLink" placeholder="🔗 LINK (YouTube / वेबसाइट) — खाली छोड़ सकते हैं" autocapitalize="off"><input id="bBtn" placeholder="BUTTON का नाम (जैसे: चैनल देखें)">
+<div class="chips"><div class="chip" id="bRep">🔁 हर बार दिखाएँ</div></div>
 <button class="btn gold full" id="bSend">📢 SEND TO ALL</button><button class="btn dark full" id="bDel" style="margin-top:8px">🗑 CURRENT BROADCAST हटाएं</button><div class="msg" id="bMsgOut"></div></div>
 <div id="list"></div><div class="msg" id="mMsg"></div>
 <button class="btn dark full" id="lo" style="margin:18px 0">LOGOUT</button></div>
@@ -90,35 +90,44 @@ async function load(){ if(!dbUrl()){ msg("mMsg","पहले ⚙ SETUP मे�
   msg("mMsg","LOADING…",""); try{ USERS=(await api("GET","/users"))||{}; msg("mMsg",""); }catch(e){ msg("mMsg",e.message,"bad"); return; } render(); }
 const isBan=u=>u.status==="banned"&&!(u.banUntil>0&&Date.now()>u.banUntil);
 const fd=t=>t?new Date(t).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
-function render(){ const f=$("q").value.trim().toLowerCase(), ks=Object.keys(USERS).filter(k=>!f||(USERS[k].email||k).toLowerCase().includes(f));
-  const all=Object.values(USERS); $("sAll").textContent=all.length; $("sBan").textContent=all.filter(isBan).length; $("sAct").textContent=all.filter(u=>!isBan(u)&&u.token).length; $("sTok").textContent=all.filter(u=>!u.token).length;
+function render(){ const f=$("q").value.trim().toLowerCase(), ks=Object.keys(USERS).filter(k=>{ const u=USERS[k]; return !f||((u.email||k)+" "+(u.name||"")).toLowerCase().includes(f); });
+  const all=Object.values(USERS); $("sAll").textContent=all.length; $("sBan").textContent=all.filter(isBan).length; $("sAct").textContent=all.filter(u=>!isBan(u)).length; $("sTok").textContent=all.reduce((a,u)=>a+((u.stats&&u.stats.coins)||0),0).toLocaleString("en-IN");
   ks.sort((a,b)=>(USERS[b].lastLogin||0)-(USERS[a].lastLogin||0));
-  $("list").innerHTML=ks.map(k=>{ const u=USERS[k], b=isBan(u); return `<div class="u" data-k="${k}"><div class="em">${u.email||k}<small>LAST: ${fd(u.lastLogin)}</small></div><span class="tag ${b?"b":u.token?"a":"n"}">${b?"BANNED":u.token?"ACTIVE":"NO TOKEN"}</span></div>`; }).join("")||'<div class="card" style="text-align:center;color:#8fa8b8">NO USERS</div>'; }
+  $("list").innerHTML=ks.map(k=>{ const u=USERS[k], b=isBan(u), st=u.stats||{}; return `<div class="u" data-k="${k}"><div class="em">${u.name||"—"} · ${u.email||k}<small>🪙 ${(st.coins||0).toLocaleString("en-IN")} · 💎 ${st.diamonds||0} · 🏁 ${st.played||0} · 🏆 ${st.wins||0}</small></div><span class="tag ${b?"b":"a"}">${b?"BANNED":"ACTIVE"}</span></div>`; }).join("")||'<div class="card" style="text-align:center;color:#8fa8b8">NO USERS</div>'; }
 $("list").onclick=e=>{ const x=e.target.closest("[data-k]"); if(x) open(x.dataset.k); };
 const rnd=()=>{ const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; const a=new Uint8Array(8); crypto.getRandomValues(a); a.forEach(n=>s+=c[n%c.length]); return s; };
-function open(k){ cur=k; const u=USERS[k], b=isBan(u); banDays=0;
-  $("sheet").innerHTML=`<h3 style="margin-top:0">${u.email||k}</h3>
+const CARN={mustang:"MUSTANG",thar:"THAR 4x4",fortuner:"FORTUNER",m4:"M4 COUPE",amg:"AMG GT"};
+function open(k){ cur=k; const u=USERS[k], b=isBan(u), st=u.stats||{}; banDays=0;
+  const cars=(st.cars||[]).map(c=>`<div class="kv"><span>🚗 ${CARN[c.id]||c.id}</span><span>${c.at?fd(c.at):"शुरू से"}</span></div>`).join("");
+  $("sheet").innerHTML=`<h3 style="margin-top:0">${u.name||"—"}</h3><div style="color:#8fa8b8;margin-bottom:6px">${u.email||k}</div>
   <div class="kv"><span>STATUS</span><span style="color:${b?"var(--bad)":"var(--g)"}">${b?"BANNED":"ACTIVE"}</span></div>
-  <div class="kv"><span>TOKEN</span><span>${u.token||"— (none)"}</span></div>
   <div class="kv"><span>PASSWORD</span><span>🔒 hashed (not readable)</span></div>
-  <div class="kv"><span>CREATED</span><span>${fd(u.createdAt)}</span></div><div class="kv"><span>LAST LOGIN</span><span>${fd(u.lastLogin)}</span></div>
+  <div class="kv"><span>CREATED</span><span>${fd(u.createdAt)}</span></div><div class="kv"><span>LAST LOGIN</span><span>${fd(u.lastLogin)}</span></div><div class="kv"><span>LAST SEEN</span><span>${fd(st.updatedAt)}</span></div>
   ${b?`<div class="kv"><span>BAN REASON</span><span>${u.banReason||"—"}</span></div><div class="kv"><span>BAN UNTIL</span><span>${u.banUntil>0?fd(u.banUntil)+" ("+Math.ceil((u.banUntil-Date.now())/864e5)+" दिन)":"PERMANENT"}</span></div>`:""}
-  <h3>🎟 TOKEN</h3><input id="tIn" placeholder="TOKEN (खाली = auto)" value="${u.token||""}" autocapitalize="characters">
-  <div class="row"><button class="btn gold" id="tSet">GIVE / UPDATE</button><button class="btn dark" id="tDel">REMOVE</button></div>
+  <h3>📊 GAME INFO</h3>
+  <div class="kv"><span>🪙 TOKEN (coins)</span><span style="color:var(--gold)">${(st.coins||0).toLocaleString("en-IN")}</span></div><div class="kv"><span>💎 DIAMONDS</span><span>${st.diamonds||0}</span></div><div class="kv"><span>⛽ FUEL</span><span>${st.fuel||0}</span></div><div class="kv"><span>👑 VIP</span><span>${st.vip||0}</span></div>
+  <div class="kv"><span>🏁 GAMES PLAYED</span><span>${st.played||0}</span></div><div class="kv"><span>🏆 WINS</span><span>${st.wins||0}</span></div><div class="kv"><span>🥉 PODIUMS</span><span>${st.podiums||0}</span></div><div class="kv"><span>♾ ENDLESS RUNS / BEST KM</span><span>${st.endless||0} / ${(st.bestKm||0)}</span></div>
+  <div class="kv"><span>🚘 CURRENT CAR</span><span>${CARN[st.car]||st.car||"—"}</span></div><div class="kv"><span>🎨 PAINTS</span><span>${st.paints||0}</span></div><div class="kv"><span>APP</span><span>v${st.ver||"?"}</span></div>
+  <h3>🚗 CARS (${(st.cars||[]).length})</h3>${cars||'<div style="color:#8fa8b8">—</div>'}
+  <h3>🪙 TOKEN / 💎 DIAMONDS देना या काटना</h3>
+  <input id="aC" type="number" min="0" placeholder="🪙 TOKEN (coins) कितना"><input id="aD" type="number" min="0" placeholder="💎 DIAMONDS कितना">
+  <div class="row"><button class="btn gold" id="aGive">+ GIVE</button><button class="btn red" id="aTake">− TAKE</button></div>
   ${b?`<h3>✅ UNBAN</h3><button class="btn full" id="unban">UNBAN USER</button>`:`<h3>⛔ BAN</h3>
-  <div class="chips" id="chips">${[1,3,7,15,30,0].map(d=>`<div class="chip" data-d="${d}">${d?d+" दिन":"हमेशा"}</div>`).join("")}</div>
+  <div class="chips" id="chips">${[1,2,3,7,15,30,0].map(d=>`<div class="chip" data-d="${d}">${d?d+" दिन":"हमेशा"}</div>`).join("")}</div>
   <input id="bDays" type="number" min="1" placeholder="या दिन लिखें (CUSTOM DAYS)"><input id="bWhy" placeholder="कारण / REASON (क्यों बैन)">
   <button class="btn red full" id="ban">BAN USER</button>`}
   <div class="msg" id="sMsg"></div><div class="row" style="margin-top:10px"><button class="btn dark" id="del" style="color:var(--bad)">DELETE USER</button><button class="btn dark" id="cl">CLOSE</button></div>`;
   $("md").classList.add("on");
   $("cl").onclick=()=>$("md").classList.remove("on");
-  $("tSet").onclick=()=>patch({token:($("tIn").value.trim()||rnd()).toUpperCase()},"TOKEN SAVED");
-  $("tDel").onclick=()=>patch({token:""},"TOKEN REMOVED");
+  const adj=async sign=>{ const c=Math.floor(+$("aC").value||0), d=Math.floor(+$("aD").value||0); if(!c&&!d){ msg("sMsg","कितना देना है लिखें","bad"); return; }
+    try{ await api("POST","/users/"+encodeURIComponent(k)+"/adj",{coins:sign*c,diamonds:sign*d,at:Date.now()}); msg("sMsg",(sign>0?"GIVEN":"TAKEN")+" ✔ — यूज़र के गेम खोलते ही लग जाएगा","ok"); $("aC").value=""; $("aD").value=""; }catch(e){ msg("sMsg",e.message,"bad"); } };
+  $("aGive").onclick=()=>adj(1); $("aTake").onclick=()=>adj(-1);
   if($("unban")) $("unban").onclick=()=>patch({status:"active",banReason:"",banUntil:0},"UNBANNED");
-  if($("ban")){ $("chips").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; banDays=+c.dataset.d; $("bDays").value=""; [...$("chips").children].forEach(x=>x.classList.toggle("on",x===c)); banDays=banDays; c.dataset.sel=1; window.__sel=true; };
-    $("ban").onclick=()=>{ const ch=$("chips").querySelector(".on"); let d=$("bDays").value?+$("bDays").value:(ch?+ch.dataset.d:null); if(d===null||isNaN(d)){ msg("sMsg","दिन चुनें / PICK DAYS","bad"); return; }
+  if($("ban")){ $("chips").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; $("bDays").value=""; [...$("chips").children].forEach(x=>x.classList.toggle("on",x===c)); };
+    $("bDays").oninput=()=>[...$("chips").children].forEach(x=>x.classList.remove("on"));
+    $("ban").onclick=()=>{ const ch=$("chips").querySelector(".on"); let d=$("bDays").value?+$("bDays").value:(ch?+ch.dataset.d:null); if(d===null||isNaN(d)){ msg("sMsg","दिन चुनें या लिखें / PICK DAYS","bad"); return; }
       const why=$("bWhy").value.trim(); if(!why){ msg("sMsg","कारण लिखें / ENTER REASON","bad"); return; }
-      patch({status:"banned",banReason:why,banUntil:d>0?Date.now()+d*864e5:0},"BANNED"); }; }
+      patch({status:"banned",banReason:why,banUntil:d>0?Date.now()+d*864e5:0},"BANNED "+(d?d+" दिन":"हमेशा")); }; }
   $("del").onclick=async()=>{ if(!confirm("DELETE "+(u.email||k)+" ?")) return; try{ await api("DELETE","/users/"+encodeURIComponent(k)); delete USERS[k]; $("md").classList.remove("on"); render(); }catch(e){ msg("sMsg",e.message,"bad"); } };
 }
 async function patch(o,okTxt){ try{ await api("PATCH","/users/"+encodeURIComponent(cur),o); Object.assign(USERS[cur],o); render(); open(cur); msg("sMsg",okTxt+" ✔","ok"); }catch(e){ msg("sMsg",e.message,"bad"); } }
@@ -133,10 +142,11 @@ $("bFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im=new 
   im.onload=()=>{ const m=900, sc=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
     c.getContext("2d").drawImage(im,0,0,c.width,c.height); bImg=c.toDataURL("image/jpeg",.8); $("bPrev").src=bImg; $("bPrev").classList.remove("hide"); URL.revokeObjectURL(u); msg("bMsgOut","IMAGE READY ("+Math.round(bImg.length/1024)+" KB)","ok"); };
   im.onerror=()=>msg("bMsgOut","IMAGE नहीं खुली","bad"); im.src=u; };
-$("bSend").onclick=async()=>{ const t=$("bTitle").value.trim(), m=$("bMsg").value.trim(); if(!t&&!m&&!bImg){ msg("bMsgOut","कुछ लिखें या IMAGE चुनें","bad"); return; }
+$("bSend").onclick=async()=>{ const l=$("bLink").value.trim(); if(!bImg&&!l){ msg("bMsgOut","IMAGE चुनें या LINK डालें","bad"); return; }
+  if(l&&!/^https?:\/\//.test(l)){ msg("bMsgOut","LINK https:// से शुरू होना चाहिए","bad"); return; }
   if(!dbUrl()){ msg("bMsgOut","पहले ⚙ SETUP करें","bad"); return; }
   if(!confirm("सभी खिलाड़ियों को भेजें?")) return; msg("bMsgOut","SENDING…","");
-  try{ await api("PUT","/broadcast",{id:Date.now(),title:t,msg:m,img:bImg,repeat:$("bRep").classList.contains("on"),at:Date.now()}); msg("bMsgOut","SENT TO ALL ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
+  try{ await api("PUT","/broadcast",{id:Date.now(),img:bImg,link:l,btn:$("bBtn").value.trim(),repeat:$("bRep").classList.contains("on"),at:Date.now()}); msg("bMsgOut","SENT TO ALL ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
 $("bDel").onclick=async()=>{ if(!confirm("Broadcast हटाएं?")) return; try{ await api("DELETE","/broadcast"); msg("bMsgOut","REMOVED ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
 if(store.get("in")==="1") enter();
 setInterval(()=>{ if(!$("vMain").classList.contains("hide")&&!$("md").classList.contains("on")) load(); },30000);

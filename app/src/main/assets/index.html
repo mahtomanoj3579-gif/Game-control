@@ -37,6 +37,12 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <div class="row"><button class="btn" id="cSave">SAVE &amp; CONNECT</button><button class="btn dark" id="cHide">HIDE</button></div><div class="msg" id="cMsg"></div></div>
 <div class="stats"><div class="stat"><b id="sAll">0</b><small>USERS</small></div><div class="stat"><b id="sAct">0</b><small>ACTIVE</small></div><div class="stat"><b id="sBan" style="color:var(--bad)">0</b><small>BANNED</small></div><div class="stat"><b id="sTok" style="color:var(--gold)">0</b><small>NO TOKEN</small></div></div>
 <div class="row" style="margin-top:10px"><input id="q" placeholder="🔎 SEARCH EMAIL"><button class="btn dark" id="rf" style="flex:0 0 90px">↻</button><button class="btn dark" id="cfgBtn" style="flex:0 0 60px">⚙</button></div>
+<div class="card"><h3 style="margin-top:0">📢 BROADCAST — सबको भेजें</h3>
+<input id="bTitle" placeholder="TITLE / शीर्षक (चेतावनी, नया अपडेट…)">
+<textarea id="bMsg" placeholder="MESSAGE / जानकारी" style="width:100%;min-height:80px;margin:6px 0;border-radius:10px;border:1px solid rgba(120,255,220,.35);background:#050d14;color:#fff;font-size:16px;padding:10px;font-weight:700"></textarea>
+<input id="bFile" type="file" accept="image/*" class="hide"><div class="row"><button class="btn dark" id="bPick">🖼 IMAGE चुनें</button><button class="btn dark" id="bClr">IMAGE हटाएं</button></div>
+<img id="bPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px"><div class="chips"><div class="chip" id="bRep">🔁 हर बार दिखाएँ</div></div>
+<button class="btn gold full" id="bSend">📢 SEND TO ALL</button><button class="btn dark full" id="bDel" style="margin-top:8px">🗑 CURRENT BROADCAST हटाएं</button><div class="msg" id="bMsgOut"></div></div>
 <div id="list"></div><div class="msg" id="mMsg"></div>
 <button class="btn dark full" id="lo" style="margin:18px 0">LOGOUT</button></div>
 </div>
@@ -117,6 +123,21 @@ function open(k){ cur=k; const u=USERS[k], b=isBan(u); banDays=0;
 }
 async function patch(o,okTxt){ try{ await api("PATCH","/users/"+encodeURIComponent(cur),o); Object.assign(USERS[cur],o); render(); open(cur); msg("sMsg",okTxt+" ✔","ok"); }catch(e){ msg("sMsg",e.message,"bad"); } }
 $("md").onclick=e=>{ if(e.target===$("md")) $("md").classList.remove("on"); };
+
+/* ---- broadcast ---- */
+let bImg="";
+$("bPick").onclick=()=>$("bFile").click();
+$("bClr").onclick=()=>{ bImg=""; $("bPrev").classList.add("hide"); $("bFile").value=""; };
+$("bRep").onclick=()=>$("bRep").classList.toggle("on");
+$("bFile").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im=new Image(), u=URL.createObjectURL(f);
+  im.onload=()=>{ const m=900, sc=Math.min(1,m/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height); bImg=c.toDataURL("image/jpeg",.8); $("bPrev").src=bImg; $("bPrev").classList.remove("hide"); URL.revokeObjectURL(u); msg("bMsgOut","IMAGE READY ("+Math.round(bImg.length/1024)+" KB)","ok"); };
+  im.onerror=()=>msg("bMsgOut","IMAGE नहीं खुली","bad"); im.src=u; };
+$("bSend").onclick=async()=>{ const t=$("bTitle").value.trim(), m=$("bMsg").value.trim(); if(!t&&!m&&!bImg){ msg("bMsgOut","कुछ लिखें या IMAGE चुनें","bad"); return; }
+  if(!dbUrl()){ msg("bMsgOut","पहले ⚙ SETUP करें","bad"); return; }
+  if(!confirm("सभी खिलाड़ियों को भेजें?")) return; msg("bMsgOut","SENDING…","");
+  try{ await api("PUT","/broadcast",{id:Date.now(),title:t,msg:m,img:bImg,repeat:$("bRep").classList.contains("on"),at:Date.now()}); msg("bMsgOut","SENT TO ALL ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
+$("bDel").onclick=async()=>{ if(!confirm("Broadcast हटाएं?")) return; try{ await api("DELETE","/broadcast"); msg("bMsgOut","REMOVED ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
 if(store.get("in")==="1") enter();
 setInterval(()=>{ if(!$("vMain").classList.contains("hide")&&!$("md").classList.contains("on")) load(); },30000);
 </script></body></html>

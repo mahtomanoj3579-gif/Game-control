@@ -22,6 +22,14 @@ input,select{width:100%;height:46px;margin:6px 0;border-radius:10px;border:1px s
 .kv{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #12293a}.kv span:first-child{color:#8fa8b8}.kv span:last-child{font-weight:800;text-align:right;word-break:break-all}
 .hide{display:none!important}.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.chip{padding:8px 12px;border-radius:20px;border:1px solid #2c4a5c;background:#0b1a24;font-weight:800;cursor:pointer}.chip.on{background:var(--gold);color:#3a2200}
 h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
+
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#050d14;border-top:1px solid rgba(0,255,170,.4);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;height:56px;border:0;background:none;color:#8fa8b8;font-weight:900;letter-spacing:1px;font-size:13px}.nav button.on{color:var(--gold);box-shadow:inset 0 3px 0 var(--gold)}
+.wrap{padding-bottom:90px}
+.champ{text-align:center;border-color:rgba(255,200,61,.6)}.crown{display:inline-block;padding:8px 22px;border-radius:30px;background:linear-gradient(#fff1a8,var(--gold),#ff9a1a);color:#3a2200;font-weight:900;letter-spacing:3px}
+.big{font-size:26px;font-weight:900;margin:10px 0 2px}.bgs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.bg{padding:6px 10px;border-radius:10px;background:#0b1a24;border:1px solid var(--gold);font-size:12px;font-weight:800}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.pk{border:1px solid #1d3a4c;border-radius:12px;padding:10px;margin:8px 0;background:#07131c}.pk .row{align-items:center}.pk input{margin:2px 0;height:40px}
 </style></head><body><div class="wrap">
 
 <div id="vLogin"><h1>GAME CONTROL</h1>
@@ -31,6 +39,8 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <button class="btn full" id="lGo">LOGIN</button><div class="msg" id="lMsg"></div></div></div>
 
 <div id="vMain" class="hide"><h1>GAME CONTROL</h1>
+<div id="pTop"><div id="topBox"></div></div>
+<div id="pCtl" class="hide">
 <div class="card" id="cfgCard"><h3 style="margin-top:0">⚙ FIREBASE SETUP</h3>
 <input id="cUrl" placeholder="DATABASE URL  https://xxxx-default-rtdb.firebaseio.com" autocomplete="off" autocapitalize="off">
 <input id="cKey" type="password" placeholder="ADMIN KEY (Database secret)" autocomplete="off">
@@ -44,7 +54,11 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <div class="chips"><div class="chip" id="bRep">🔁 हर बार दिखाएँ</div></div>
 <button class="btn gold full" id="bSend">📢 SEND TO ALL</button><button class="btn dark full" id="bDel" style="margin-top:8px">🗑 CURRENT BROADCAST हटाएं</button><div class="msg" id="bMsgOut"></div></div>
 <div id="list"></div><div class="msg" id="mMsg"></div>
-<button class="btn dark full" id="lo" style="margin:18px 0">LOGOUT</button></div>
+</div>
+<div id="pShop" class="hide"><div class="card"><h3 style="margin-top:0">🛒 SHOP PACKS (विज्ञापन देखकर)</h3><div id="packs"></div><button class="btn gold full" id="pkSave">SAVE ALL — गेम में लागू</button><div class="msg" id="pkMsg"></div></div>
+<div class="card"><h3 style="margin-top:0">📈 SALES / बिक्री</h3><div class="g3" id="salesTot"></div><div id="sales"></div><button class="btn dark full" id="slRf">↻ REFRESH</button><div class="msg" id="slMsg"></div></div></div>
+<button class="btn dark full" id="lo" style="margin:18px 0">LOGOUT</button>
+<div class="nav"><button id="nTop" class="on">🏆<br>TOP 1</button><button id="nCtl">🎛<br>CONTROL</button><button id="nShop">🛒<br>SHOP</button></div></div>
 </div>
 
 <div class="modal" id="md"><div class="sheet" id="sheet"></div></div>
@@ -70,7 +84,7 @@ const ADMIN_HASH="57f1e0f2f3eb737d714c4d15e36c7ae91fae1be0a4d495e65eb4d962f19089
 const $=id=>document.getElementById(id);
 const store={get:k=>localStorage.getItem("gc_"+k)||"",set:(k,v)=>localStorage.setItem("gc_"+k,v)};
 const dbUrl=()=>(store.get("url")||(/^https:/.test(DB_URL)?DB_URL:"")).replace(/\/+$/,"");
-const q=p=>dbUrl()+p+".json"+(store.get("key")?"?auth="+encodeURIComponent(store.get("key")):"");
+const q=(p,x)=>dbUrl()+p+".json?"+(store.get("key")?"auth="+encodeURIComponent(store.get("key")):"")+(x?"&"+x:"");
 let USERS={}, cur=null, banDays=0;
 const msg=(id,t,c)=>{ $(id).textContent=t; $(id).className="msg "+(c||""); };
 
@@ -85,9 +99,9 @@ $("cSave").onclick=()=>{ const u=$("cUrl").value.trim(); if(!/^https:\/\//.test(
   store.set("url",u); store.set("key",$("cKey").value.trim()); msg("cMsg","SAVED ✔","ok"); $("cfgCard").classList.add("hide"); load(); };
 $("rf").onclick=load; $("q").oninput=render;
 
-async function api(method,path,body){ const r=await fetch(q(path),{method:method,body:body===undefined?undefined:JSON.stringify(body)}); if(!r.ok) throw new Error(r.status===401||r.status===403?"ACCESS DENIED — ADMIN KEY गलत / RULES":"ERROR "+r.status); return r.json(); }
+async function api(method,path,body,x){ const r=await fetch(q(path,x),{method:method,body:body===undefined?undefined:JSON.stringify(body)}); if(!r.ok) throw new Error(r.status===401||r.status===403?"ACCESS DENIED — ADMIN KEY गलत / RULES":"ERROR "+r.status); return r.json(); }
 async function load(){ if(!dbUrl()){ msg("mMsg","पहले ⚙ SETUP में DATABASE URL डालें","bad"); return; }
-  msg("mMsg","LOADING…",""); try{ USERS=(await api("GET","/users"))||{}; msg("mMsg",""); }catch(e){ msg("mMsg",e.message,"bad"); return; } render(); }
+  msg("mMsg","LOADING…",""); try{ USERS=(await api("GET","/users"))||{}; msg("mMsg",""); }catch(e){ msg("mMsg",e.message,"bad"); return; } render(); renderTop(); }
 const isBan=u=>u.status==="banned"&&!(u.banUntil>0&&Date.now()>u.banUntil);
 const fd=t=>t?new Date(t).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
 function render(){ const f=$("q").value.trim().toLowerCase(), ks=Object.keys(USERS).filter(k=>{ const u=USERS[k]; return !f||((u.email||k)+" "+(u.name||"")).toLowerCase().includes(f); });
@@ -148,6 +162,37 @@ $("bSend").onclick=async()=>{ const l=$("bLink").value.trim(); if(!bImg&&!l){ ms
   if(!confirm("सभी खिलाड़ियों को भेजें?")) return; msg("bMsgOut","SENDING…","");
   try{ await api("PUT","/broadcast",{id:Date.now(),img:bImg,link:l,btn:$("bBtn").value.trim(),repeat:$("bRep").classList.contains("on"),at:Date.now()}); msg("bMsgOut","SENT TO ALL ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
 $("bDel").onclick=async()=>{ if(!confirm("Broadcast हटाएं?")) return; try{ await api("DELETE","/broadcast"); msg("bMsgOut","REMOVED ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
+
+/* ---- pages ---- */
+function page(n){ ["Top","Ctl","Shop"].forEach(x=>{ $("p"+x).classList.toggle("hide",x!==n); $("n"+x).classList.toggle("on",x===n); }); if(n==="Shop"){ loadPacks(); loadSales(); } if(n==="Top") renderTop(); }
+$("nTop").onclick=()=>page("Top"); $("nCtl").onclick=()=>page("Ctl"); $("nShop").onclick=()=>page("Shop");
+const uidOf=k=>10000000+parseInt(sha256(String(k)).slice(0,8),16)%90000000;
+const scoreOf=st=>(st.wins||0)*100+(st.podiums||0)*30+(st.played||0)*5;
+async function renderTop(){ const ks=Object.keys(USERS).filter(k=>USERS[k]&&USERS[k].stats); 
+  if(!ks.length){ $("topBox").innerHTML='<div class="card" style="text-align:center;color:#8fa8b8">अभी कोई खिलाड़ी नहीं</div>'; return; }
+  ks.sort((a,b)=>scoreOf(USERS[b].stats)-scoreOf(USERS[a].stats)); const k=ks[0], u=USERS[k], st=u.stats, sc=scoreOf(st);
+  let likes=0; try{ const l=await api("GET","/board/"+encodeURIComponent(k)+"/likes"); likes=l?Object.keys(l).length:0; }catch(e){}
+  const pl=st.played||0, wr=pl?Math.round((st.wins||0)*100/pl):0;
+  const B=[["🥇","FIRST WIN",st.wins>=1],["🏆","10 WINS",st.wins>=10],["🥉","PODIUM x5",st.podiums>=5],["🏁","10 RACES",pl>=10],["🎖","50 RACES",pl>=50],["♾","ENDLESS 5KM",st.bestKm>=5],["🚗","3 CARS",(st.cars||[]).length>=3],["🎨","5 PAINTS",st.paints>=5],["💰","100K COINS",st.coins>=100000],["👑","VIP",st.vip>=1]].filter(b=>b[2]);
+  $("topBox").innerHTML=`<div class="card champ"><div class="crown">👑 TOP REGION #1</div><div class="big">${u.name||"—"}${st.club?" ["+st.club+"]":""}</div>
+  <div style="color:#8fa8b8">${u.email||k}</div><div style="margin:6px 0">LEVEL <b style="color:var(--gold)">${st.lvl||1}</b> · UID <b>${st.uid||uidOf(k)}</b></div>
+  <div class="g3"><div class="stat"><b>${wr}%</b><small>WIN RATE</small></div><div class="stat"><b>${st.topSpeed||"—"}</b><small>TOP SPEED</small></div><div class="stat"><b>${st.drift||"—"}</b><small>DRIFT</small></div>
+  <div class="stat"><b>${st.wins||0}</b><small>WINS</small></div><div class="stat"><b>❤ ${likes}</b><small>RESPECT</small></div><div class="stat"><b>${sc.toLocaleString("en-IN")}</b><small>POINTS</small></div></div>
+  <div class="kv"><span>🪙 COINS</span><span>${(st.coins||0).toLocaleString("en-IN")}</span></div><div class="kv"><span>💎 DIAMONDS</span><span>${st.diamonds||0}</span></div><div class="kv"><span>🚘 CARS</span><span>${(st.cars||[]).map(c=>CARN[c.id]||c.id).join(", ")||"—"}</span></div>
+  <div class="bgs">${B.map(b=>`<div class="bg">${b[0]} ${b[1]}</div>`).join("")||"—"}</div>
+  <button class="btn gold full" id="topMng">⚙ MANAGE PLAYER</button></div>`;
+  $("topMng").onclick=()=>open(k); }
+const PACKS=[["coins","🪙 Gold Coins",1000,1],["dia","💎 Blue Diamonds",50,2],["fuel","⛽ Fuel Refill",5,1],["coinsxl","💰 Mega Coins",10000,5],["vault","🏦 Coin Vault",50000,20],["diaxl","💠 Diamond Chest",300,10]];
+async function loadPacks(){ let c={}; try{ c=(await api("GET","/config/shop"))||{}; }catch(e){ msg("pkMsg",e.message,"bad"); }
+  $("packs").innerHTML=PACKS.map(p=>{ const o=c[p[0]]||{}; return `<div class="pk" data-id="${p[0]}"><b>${p[1]}</b><div class="row"><div><small>AMOUNT</small><input type="number" min="1" class="pa" value="${o.amt||p[2]}"></div><div><small>ADS</small><input type="number" min="1" class="pd" value="${o.ads||p[3]}"></div><div class="chip ${o.off?"":"on"} po" style="flex:0 0 70px;text-align:center">${o.off?"OFF":"ON"}</div></div></div>`; }).join("");
+  $("packs").querySelectorAll(".po").forEach(b=>b.onclick=()=>{ const on=b.classList.toggle("on"); b.textContent=on?"ON":"OFF"; }); }
+$("pkSave").onclick=async()=>{ const o={}; $("packs").querySelectorAll(".pk").forEach(d=>{ o[d.dataset.id]={amt:Math.max(1,Math.floor(+d.querySelector(".pa").value||1)),ads:Math.max(1,Math.floor(+d.querySelector(".pd").value||1)),off:!d.querySelector(".po").classList.contains("on")}; });
+  try{ await api("PUT","/config/shop",o); msg("pkMsg","SAVED ✔ — गेम खुलते ही लागू","ok"); }catch(e){ msg("pkMsg",e.message,"bad"); } };
+async function loadSales(){ try{ const o=(await api("GET","/sales",undefined,'orderBy=%22at%22&limitToLast=100'))||{}; const a=Object.values(o).sort((x,y)=>y.at-x.at); let c=0,d=0,f=0,ads=0;
+    a.forEach(s=>{ const t=(s.amt||0)*(s.qty||1); ads+=(s.ads||0)*(s.qty||1); if(/coin|vault/.test(s.pack)) c+=t; else if(/dia/.test(s.pack)) d+=t; else f+=t; });
+    $("salesTot").innerHTML=`<div class="stat"><b style="font-size:16px">${c.toLocaleString("en-IN")}</b><small>🪙 SOLD</small></div><div class="stat"><b style="font-size:16px">${d}</b><small>💎 SOLD</small></div><div class="stat"><b style="font-size:16px">${ads}</b><small>📺 ADS</small></div>`;
+    $("sales").innerHTML=a.map(s=>`<div class="kv"><span>${fd(s.at)}<br>${s.name||s.email||"—"}</span><span>${s.nm||s.pack} ×${s.qty||1}<br><small>${(s.amt||0)*(s.qty||1)} · ${(s.ads||0)*(s.qty||1)} ads</small></span></div>`).join("")||'<div style="color:#8fa8b8">अभी कोई बिक्री नहीं</div>'; msg("slMsg",""); }catch(e){ msg("slMsg",e.message,"bad"); } }
+$("slRf").onclick=loadSales;
 if(store.get("in")==="1") enter();
 setInterval(()=>{ if(!$("vMain").classList.contains("hide")&&!$("md").classList.contains("on")) load(); },30000);
 </script></body></html>

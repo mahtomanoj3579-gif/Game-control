@@ -115,6 +115,7 @@ function open(k){ cur=k; const u=USERS[k], b=isBan(u), st=u.stats||{}; banDays=0
   const cars=(st.cars||[]).map(c=>`<div class="kv"><span>🚗 ${CARN[c.id]||c.id}</span><span>${c.at?fd(c.at):"शुरू से"}</span></div>`).join("");
   $("sheet").innerHTML=`<h3 style="margin-top:0">${u.name||"—"}</h3><div style="color:#8fa8b8;margin-bottom:6px">${u.email||k}</div>
   <div class="kv"><span>STATUS</span><span style="color:${b?"var(--bad)":"var(--g)"}">${b?"BANNED":"ACTIVE"}</span></div>
+  <div class="kv"><span>✔ V-BADGE</span><span><button class="btn ${u.vbadge?"gold":"dark"}" id="vb" style="height:36px">${u.vbadge?"ON — बंद करें":"OFF — चालू करें"}</button></span></div>
   <div class="kv"><span>PASSWORD</span><span>🔒 hashed (not readable)</span></div>
   <div class="kv"><span>CREATED</span><span>${fd(u.createdAt)}</span></div><div class="kv"><span>LAST LOGIN</span><span>${fd(u.lastLogin)}</span></div><div class="kv"><span>LAST SEEN</span><span>${fd(st.updatedAt)}</span></div>
   ${b?`<div class="kv"><span>BAN REASON</span><span>${u.banReason||"—"}</span></div><div class="kv"><span>BAN UNTIL</span><span>${u.banUntil>0?fd(u.banUntil)+" ("+Math.ceil((u.banUntil-Date.now())/864e5)+" दिन)":"PERMANENT"}</span></div>`:""}
@@ -135,6 +136,7 @@ function open(k){ cur=k; const u=USERS[k], b=isBan(u), st=u.stats||{}; banDays=0
   $("cl").onclick=()=>$("md").classList.remove("on");
   const adj=async sign=>{ const c=Math.floor(+$("aC").value||0), d=Math.floor(+$("aD").value||0); if(!c&&!d){ msg("sMsg","कितना देना है लिखें","bad"); return; }
     try{ await api("POST","/users/"+encodeURIComponent(k)+"/adj",{coins:sign*c,diamonds:sign*d,at:Date.now()}); msg("sMsg",(sign>0?"GIVEN":"TAKEN")+" ✔ — यूज़र के गेम खोलते ही लग जाएगा","ok"); $("aC").value=""; $("aD").value=""; }catch(e){ msg("sMsg",e.message,"bad"); } };
+  $("vb").onclick=()=>patch({vbadge:!u.vbadge},"V-BADGE "+(u.vbadge?"OFF":"ON"));
   $("aGive").onclick=()=>adj(1); $("aTake").onclick=()=>adj(-1);
   if($("unban")) $("unban").onclick=()=>patch({status:"active",banReason:"",banUntil:0},"UNBANNED");
   if($("ban")){ $("chips").onclick=e=>{ const c=e.target.closest(".chip"); if(!c) return; $("bDays").value=""; [...$("chips").children].forEach(x=>x.classList.toggle("on",x===c)); };
@@ -174,7 +176,7 @@ async function renderTop(){ const ks=Object.keys(USERS).filter(k=>USERS[k]&&USER
   let likes=0; try{ const l=await api("GET","/board/"+encodeURIComponent(k)+"/likes"); likes=l?Object.keys(l).length:0; }catch(e){}
   const pl=st.played||0, wr=pl?Math.round((st.wins||0)*100/pl):0;
   const B=[["🥇","FIRST WIN",st.wins>=1],["🏆","10 WINS",st.wins>=10],["🥉","PODIUM x5",st.podiums>=5],["🏁","10 RACES",pl>=10],["🎖","50 RACES",pl>=50],["♾","ENDLESS 5KM",st.bestKm>=5],["🚗","3 CARS",(st.cars||[]).length>=3],["🎨","5 PAINTS",st.paints>=5],["💰","100K COINS",st.coins>=100000],["👑","VIP",st.vip>=1]].filter(b=>b[2]);
-  $("topBox").innerHTML=`<div class="card champ"><div class="crown">👑 TOP REGION #1</div><div class="big">${u.name||"—"}${st.club?" ["+st.club+"]":""}</div>
+  $("topBox").innerHTML=`<div class="card champ"><div class="crown">👑 TOP REGION #1</div><div class="big">${u.name||"—"}${u.vbadge?" ✔":""}${st.club?" ["+st.club+"]":""}</div>
   <div style="color:#8fa8b8">${u.email||k}</div><div style="margin:6px 0">LEVEL <b style="color:var(--gold)">${st.lvl||1}</b> · UID <b>${st.uid||uidOf(k)}</b></div>
   <div class="g3"><div class="stat"><b>${wr}%</b><small>WIN RATE</small></div><div class="stat"><b>${st.topSpeed||"—"}</b><small>TOP SPEED</small></div><div class="stat"><b>${st.drift||"—"}</b><small>DRIFT</small></div>
   <div class="stat"><b>${st.wins||0}</b><small>WINS</small></div><div class="stat"><b>❤ ${likes}</b><small>RESPECT</small></div><div class="stat"><b>${sc.toLocaleString("en-IN")}</b><small>POINTS</small></div></div>
@@ -182,7 +184,7 @@ async function renderTop(){ const ks=Object.keys(USERS).filter(k=>USERS[k]&&USER
   <div class="bgs">${B.map(b=>`<div class="bg">${b[0]} ${b[1]}</div>`).join("")||"—"}</div>
   <button class="btn gold full" id="topMng">⚙ MANAGE PLAYER</button></div>`;
   $("topMng").onclick=()=>open(k); }
-const PACKS=[["coins","🪙 Gold Coins",1000,1],["dia","💎 Blue Diamonds",50,2],["fuel","⛽ Fuel Refill",5,1],["coinsxl","💰 Mega Coins",10000,5],["vault","🏦 Coin Vault",50000,20],["diaxl","💠 Diamond Chest",300,10]];
+const PACKS=[["coins","🪙 Gold Coins",1000,1],["dia","💎 10 Diamonds",10,2],["dia15","💎 15 Diamonds",15,3],["dia25","💎 25 Diamonds",25,5],["fuel","⛽ Fuel Refill",5,1],["coinsxl","💰 Mega Coins",10000,5],["vault","🏦 Coin Vault",50000,20],["diaxl","💠 Diamond Chest",50,10],["diavt","💠 Diamond Vault",100,20]];
 async function loadPacks(){ let c={}; try{ c=(await api("GET","/config/shop"))||{}; }catch(e){ msg("pkMsg",e.message,"bad"); }
   $("packs").innerHTML=PACKS.map(p=>{ const o=c[p[0]]||{}; return `<div class="pk" data-id="${p[0]}"><b>${p[1]}</b><div class="row"><div><small>AMOUNT</small><input type="number" min="1" class="pa" value="${o.amt||p[2]}"></div><div><small>ADS</small><input type="number" min="1" class="pd" value="${o.ads||p[3]}"></div><div class="chip ${o.off?"":"on"} po" style="flex:0 0 70px;text-align:center">${o.off?"OFF":"ON"}</div></div></div>`; }).join("");
   $("packs").querySelectorAll(".po").forEach(b=>b.onclick=()=>{ const on=b.classList.toggle("on"); b.textContent=on?"ON":"OFF"; }); }

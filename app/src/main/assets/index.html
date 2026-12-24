@@ -47,6 +47,11 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <div class="row"><button class="btn" id="cSave">SAVE &amp; CONNECT</button><button class="btn dark" id="cHide">HIDE</button></div><div class="msg" id="cMsg"></div></div>
 <div class="stats"><div class="stat"><b id="sAll">0</b><small>USERS</small></div><div class="stat"><b id="sAct">0</b><small>ACTIVE</small></div><div class="stat"><b id="sBan" style="color:var(--bad)">0</b><small>BANNED</small></div><div class="stat"><b id="sTok" style="color:var(--gold);font-size:15px">0</b><small>TOTAL 🪙</small></div></div>
 <div class="row" style="margin-top:10px"><input id="q" placeholder="🔎 SEARCH EMAIL"><button class="btn dark" id="rf" style="flex:0 0 90px">↻</button><button class="btn dark" id="cfgBtn" style="flex:0 0 60px">⚙</button></div>
+<div class="card"><h3 style="margin-top:0">⬆ APP UPDATE — गेम में अपडेट भेजें</h3>
+<div style="color:#8fa8b8;font-size:13px" id="uCur">—</div>
+<input id="uVer" placeholder="NEW VERSION (जैसे 1.0.2)" autocapitalize="off"><input id="uLink" placeholder="🔗 NEW APK DOWNLOAD LINK (https://…)" autocapitalize="off"><input id="uNote" placeholder="क्या नया है (छोटा नोट, खाली छोड़ सकते हैं)">
+<div class="chips"><div class="chip on" id="uForce">🔒 ज़रूरी अपडेट (बिना अपडेट खेल नहीं)</div></div>
+<button class="btn gold full" id="uSend">⬆ SEND UPDATE TO ALL</button><button class="btn dark full" id="uDel" style="margin-top:8px">🗑 UPDATE हटाएं</button><div class="msg" id="uMsg"></div></div>
 <div class="card"><h3 style="margin-top:0">📢 BROADCAST — सबको भेजें</h3>
 <input id="bFile" type="file" accept="image/*" class="hide"><div class="row"><button class="btn dark" id="bPick">🖼 IMAGE चुनें</button><button class="btn dark" id="bClr">IMAGE हटाएं</button></div>
 <img id="bPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px">
@@ -55,10 +60,12 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <button class="btn gold full" id="bSend">📢 SEND TO ALL</button><button class="btn dark full" id="bDel" style="margin-top:8px">🗑 CURRENT BROADCAST हटाएं</button><div class="msg" id="bMsgOut"></div></div>
 <div id="list"></div><div class="msg" id="mMsg"></div>
 </div>
+<div id="pMail" class="hide"><div class="card"><h3 style="margin-top:0">📢 सभी खिलाड़ियों को भेजें</h3><textarea id="maAll" maxlength="500" placeholder="संदेश लिखें..." style="width:100%;height:80px;box-sizing:border-box;border-radius:10px;background:#07131c;border:1px solid #1d3a4c;color:#fff;padding:10px"></textarea><button class="btn gold full" id="maAllGo" style="margin-top:8px">📢 SEND TO ALL</button><div class="msg" id="maMsg"></div></div>
+<div class="card"><h3 style="margin-top:0">📥 खिलाड़ियों के संदेश (INBOX)</h3><div id="inbox"></div><button class="btn dark full" id="inRf">↻ REFRESH</button></div></div>
 <div id="pShop" class="hide"><div class="card"><h3 style="margin-top:0">🛒 SHOP PACKS (विज्ञापन देखकर)</h3><div id="packs"></div><button class="btn gold full" id="pkSave">SAVE ALL — गेम में लागू</button><div class="msg" id="pkMsg"></div></div>
 <div class="card"><h3 style="margin-top:0">📈 SALES / बिक्री</h3><div class="g3" id="salesTot"></div><div id="sales"></div><button class="btn dark full" id="slRf">↻ REFRESH</button><div class="msg" id="slMsg"></div></div></div>
 <button class="btn dark full" id="lo" style="margin:18px 0">LOGOUT</button>
-<div class="nav"><button id="nTop" class="on">🏆<br>TOP 1</button><button id="nCtl">🎛<br>CONTROL</button><button id="nShop">🛒<br>SHOP</button></div></div>
+<div class="nav"><button id="nTop" class="on">🏆<br>TOP 1</button><button id="nCtl">🎛<br>CONTROL</button><button id="nMail">✉️<br>MAIL<b id="mCnt"></b></button><button id="nShop">🛒<br>SHOP</button></div></div>
 </div>
 
 <div class="modal" id="md"><div class="sheet" id="sheet"></div></div>
@@ -101,7 +108,7 @@ $("rf").onclick=load; $("q").oninput=render;
 
 async function api(method,path,body,x){ const r=await fetch(q(path,x),{method:method,body:body===undefined?undefined:JSON.stringify(body)}); if(!r.ok) throw new Error(r.status===401||r.status===403?"ACCESS DENIED — ADMIN KEY गलत / RULES":"ERROR "+r.status); return r.json(); }
 async function load(){ if(!dbUrl()){ msg("mMsg","पहले ⚙ SETUP में DATABASE URL डालें","bad"); return; }
-  msg("mMsg","LOADING…",""); try{ USERS=(await api("GET","/users"))||{}; msg("mMsg",""); }catch(e){ msg("mMsg",e.message,"bad"); return; } render(); renderTop(); }
+  msg("mMsg","LOADING…",""); try{ USERS=(await api("GET","/users"))||{}; msg("mMsg",""); }catch(e){ msg("mMsg",e.message,"bad"); return; } render(); renderTop(); if(!window._u){ window._u=1; loadUpd(); } }
 const isBan=u=>u.status==="banned"&&!(u.banUntil>0&&Date.now()>u.banUntil);
 const fd=t=>t?new Date(t).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}):"—";
 function render(){ const f=$("q").value.trim().toLowerCase(), ks=Object.keys(USERS).filter(k=>{ const u=USERS[k]; return !f||((u.email||k)+" "+(u.name||"")).toLowerCase().includes(f); });
@@ -115,6 +122,8 @@ function open(k){ cur=k; const u=USERS[k], b=isBan(u), st=u.stats||{}; banDays=0
   const cars=(st.cars||[]).map(c=>`<div class="kv"><span>🚗 ${CARN[c.id]||c.id}</span><span>${c.at?fd(c.at):"शुरू से"}</span></div>`).join("");
   $("sheet").innerHTML=`<h3 style="margin-top:0">${u.name||"—"}</h3><div style="color:#8fa8b8;margin-bottom:6px">${u.email||k}</div>
   <div class="kv"><span>STATUS</span><span style="color:${b?"var(--bad)":"var(--g)"}">${b?"BANNED":"ACTIVE"}</span></div>
+  <div class="kv"><span>UID</span><span><b>${st.uid||uidOf(k)}</b></span></div>
+  <div class="kv" style="flex-direction:column;align-items:stretch"><span>✉ संदेश भेजें</span><textarea id="smTxt" maxlength="500" placeholder="इस खिलाड़ी को संदेश..." style="height:60px;border-radius:10px;background:#07131c;border:1px solid #1d3a4c;color:#fff;padding:8px;margin:6px 0"></textarea><button class="btn" id="smGo">✉ SEND</button></div>
   <div class="kv"><span>✔ V-BADGE</span><span><button class="btn ${u.vbadge?"gold":"dark"}" id="vb" style="height:36px">${u.vbadge?"ON — बंद करें":"OFF — चालू करें"}</button></span></div>
   <div class="kv"><span>PASSWORD</span><span>🔒 hashed (not readable)</span></div>
   <div class="kv"><span>CREATED</span><span>${fd(u.createdAt)}</span></div><div class="kv"><span>LAST LOGIN</span><span>${fd(u.lastLogin)}</span></div><div class="kv"><span>LAST SEEN</span><span>${fd(st.updatedAt)}</span></div>
@@ -136,6 +145,7 @@ function open(k){ cur=k; const u=USERS[k], b=isBan(u), st=u.stats||{}; banDays=0
   $("cl").onclick=()=>$("md").classList.remove("on");
   const adj=async sign=>{ const c=Math.floor(+$("aC").value||0), d=Math.floor(+$("aD").value||0); if(!c&&!d){ msg("sMsg","कितना देना है लिखें","bad"); return; }
     try{ await api("POST","/users/"+encodeURIComponent(k)+"/adj",{coins:sign*c,diamonds:sign*d,at:Date.now()}); msg("sMsg",(sign>0?"GIVEN":"TAKEN")+" ✔ — यूज़र के गेम खोलते ही लग जाएगा","ok"); $("aC").value=""; $("aD").value=""; }catch(e){ msg("sMsg",e.message,"bad"); } };
+  $("smGo").onclick=async()=>{ const t=$("smTxt").value.trim(); if(!t) return; try{ await api("POST","/mail/"+encodeURIComponent(k),{text:t,at:Date.now()}); $("smTxt").value=""; msg("sMsg","MESSAGE SENT ✔","ok"); }catch(e){ msg("sMsg",e.message,"bad"); } };
   $("vb").onclick=()=>patch({vbadge:!u.vbadge},"V-BADGE "+(u.vbadge?"OFF":"ON"));
   $("aGive").onclick=()=>adj(1); $("aTake").onclick=()=>adj(-1);
   if($("unban")) $("unban").onclick=()=>patch({status:"active",banReason:"",banUntil:0},"UNBANNED");
@@ -166,8 +176,9 @@ $("bSend").onclick=async()=>{ const l=$("bLink").value.trim(); if(!bImg&&!l){ ms
 $("bDel").onclick=async()=>{ if(!confirm("Broadcast हटाएं?")) return; try{ await api("DELETE","/broadcast"); msg("bMsgOut","REMOVED ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
 
 /* ---- pages ---- */
-function page(n){ ["Top","Ctl","Shop"].forEach(x=>{ $("p"+x).classList.toggle("hide",x!==n); $("n"+x).classList.toggle("on",x===n); }); if(n==="Shop"){ loadPacks(); loadSales(); } if(n==="Top") renderTop(); }
-$("nTop").onclick=()=>page("Top"); $("nCtl").onclick=()=>page("Ctl"); $("nShop").onclick=()=>page("Shop");
+function page(n){ ["Top","Ctl","Mail","Shop"].forEach(x=>{ $("p"+x).classList.toggle("hide",x!==n); $("n"+x).classList.toggle("on",x===n); }); if(n==="Shop"){ loadPacks(); loadSales(); } if(n==="Mail") loadInbox(); if(n==="Top") renderTop(); }
+$("nTop").onclick=()=>page("Top"); $("nCtl").onclick=()=>page("Ctl"); $("nShop").onclick=()=>page("Shop"); $("nMail").onclick=()=>page("Mail");
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uidOf=k=>10000000+parseInt(sha256(String(k)).slice(0,8),16)%90000000;
 const scoreOf=st=>(st.wins||0)*100+(st.podiums||0)*30+(st.played||0)*5;
 async function renderTop(){ const ks=Object.keys(USERS).filter(k=>USERS[k]&&USERS[k].stats); 
@@ -195,6 +206,23 @@ async function loadSales(){ try{ const o=(await api("GET","/sales",undefined,'or
     $("salesTot").innerHTML=`<div class="stat"><b style="font-size:16px">${c.toLocaleString("en-IN")}</b><small>🪙 SOLD</small></div><div class="stat"><b style="font-size:16px">${d}</b><small>💎 SOLD</small></div><div class="stat"><b style="font-size:16px">${ads}</b><small>📺 ADS</small></div>`;
     $("sales").innerHTML=a.map(s=>`<div class="kv"><span>${fd(s.at)}<br>${s.name||s.email||"—"}</span><span>${s.nm||s.pack} ×${s.qty||1}<br><small>${(s.amt||0)*(s.qty||1)} · ${(s.ads||0)*(s.qty||1)} ads</small></span></div>`).join("")||'<div style="color:#8fa8b8">अभी कोई बिक्री नहीं</div>'; msg("slMsg",""); }catch(e){ msg("slMsg",e.message,"bad"); } }
 $("slRf").onclick=loadSales;
+
+
+/* ---- mailbox ---- */
+async function loadInbox(){ try{ const o=(await api("GET","/inbox",undefined,"orderBy=%22at%22&limitToLast=100"))||{}; const a=Object.entries(o).sort((x,y)=>y[1].at-x[1].at); $("mCnt").textContent=a.length?" "+a.length:"";
+  $("inbox").innerHTML=a.map(([id,m])=>`<div class="pk"><small>${fd(m.at)} · UID ${m.uid||""}</small><br><b>${esc(m.name||"")}</b> <small>${esc(m.email||"")}</small><div style="margin:6px 0">${esc(m.text)}</div><div class="row"><button class="btn" data-r="${id}" style="height:36px">↩ REPLY</button><button class="btn dark" data-d="${id}" style="height:36px">🗑</button></div></div>`).join("")||'<div style="color:#8fa8b8">कोई संदेश नहीं</div>';
+  $("inbox").querySelectorAll("[data-r]").forEach(b=>b.onclick=async()=>{ const m=o[b.dataset.r]; const t=prompt("जवाब — "+(m.name||""),""); if(!t) return; try{ await api("POST","/mail/"+encodeURIComponent(m.k),{text:t.slice(0,500),at:Date.now()}); alert("भेज दिया ✔"); }catch(e){ alert(e.message); } });
+  $("inbox").querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{ await api("DELETE","/inbox/"+b.dataset.d); loadInbox(); }); }catch(e){} }
+$("inRf").onclick=loadInbox;
+$("maAllGo").onclick=async()=>{ const t=$("maAll").value.trim(); if(!t) return; if(!confirm("सभी खिलाड़ियों को भेजें?")) return; try{ await api("POST","/mailall",{text:t.slice(0,500),at:Date.now(),all:true}); $("maAll").value=""; msg("maMsg","SENT TO ALL ✔","ok"); }catch(e){ msg("maMsg",e.message,"bad"); } };
+/* ---- app update command ---- */
+$("uForce").onclick=()=>{ const on=$("uForce").classList.toggle("on"); $("uForce").textContent=on?"🔒 ज़रूरी अपडेट (बिना अपडेट खेल नहीं)":"🙂 वैकल्पिक (LATER दबा सकते हैं)"; };
+async function loadUpd(){ try{ const c=await api("GET","/config/update"); $("uCur").textContent=c&&c.ver?"अभी भेजा हुआ: v"+c.ver+" · "+c.link:"अभी कोई अपडेट नहीं भेजा"; if(c&&c.ver){ $("uVer").value=c.ver; $("uLink").value=c.link||""; $("uNote").value=c.note||""; } }catch(e){} }
+$("uSend").onclick=async()=>{ const v=$("uVer").value.trim(), l=$("uLink").value.trim(); if(!/^\d+(\.\d+)*$/.test(v)){ msg("uMsg","VERSION ऐसे लिखें: 1.0.2","bad"); return; }
+  if(!/^https:\/\//.test(l)){ msg("uMsg","LINK https:// से शुरू होना चाहिए","bad"); return; }
+  if(!confirm("v"+v+" का अपडेट सभी खिलाड़ियों को भेजें?")) return;
+  try{ await api("PUT","/config/update",{ver:v,link:l,note:$("uNote").value.trim(),force:$("uForce").classList.contains("on"),at:Date.now()}); msg("uMsg","SENT ✔ — गेम खुलते ही अपडेट स्क्रीन दिखेगी","ok"); loadUpd(); }catch(e){ msg("uMsg",e.message,"bad"); } };
+$("uDel").onclick=async()=>{ if(!confirm("अपडेट कमांड हटाएं?")) return; try{ await api("DELETE","/config/update"); msg("uMsg","REMOVED ✔","ok"); $("uCur").textContent="अभी कोई अपडेट नहीं भेजा"; }catch(e){ msg("uMsg",e.message,"bad"); } };
 if(store.get("in")==="1") enter();
 setInterval(()=>{ if(!$("vMain").classList.contains("hide")&&!$("md").classList.contains("on")) load(); },30000);
 </script></body></html>

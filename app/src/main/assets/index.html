@@ -70,6 +70,13 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <input id="cName" placeholder="कार का नाम (जैसे RED DEMON)" maxlength="18"><div class="row"><div><small>🪙 COINS</small><input id="cCoin" type="number" value="100000"></div><div><small>💎 DIAMONDS</small><input id="cDia" type="number" value="50"></div><div><small>SPEED BONUS %</small><input id="cSp" type="number" value="3"></div></div>
 <img id="cPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px;background:#0b1a24"><div class="row"><button class="btn dark" id="cRot">🔄 घुमाएँ (आगे की दिशा)</button><button class="btn dark" id="cConv">👁 PREVIEW</button></div>
 <button class="btn gold full" id="cUp" style="margin-top:8px">⬆ UPLOAD TO GAME</button><div class="msg" id="cMsg2"></div></div>
+<div class="card"><h3 style="margin-top:0">🎵 म्यूज़िक अपलोड (MP3)</h3>
+<div style="color:#8fa8b8;font-size:12px;line-height:1.5">अपलोड करते ही सब खिलाड़ियों के गेम खुलने पर डाउनलोड होगा (MB और % दिखेगा) और गेम में लग जाएगा। फ़ाइल 9 MB से छोटी रखें।</div>
+<input id="mFile" type="file" accept="audio/*,.mp3" class="hide"><button class="btn dark full" id="mPick">📂 म्यूज़िक फ़ाइल चुनें</button><div class="msg" id="mFName"></div>
+<input id="mName" placeholder="गाने का नाम" maxlength="30">
+<small>कहाँ बजे?</small><select id="mSlot" style="width:100%;height:44px;background:#0b1a24;color:#fff;border:1px solid #2c4a5c;border-radius:8px"><option value="lobby">🏠 LOBBY का म्यूज़िक (पुराना बदल जाएगा)</option><option value="song">🏁 रेस के गानों की लिस्ट में जोड़ें</option></select>
+<button class="btn gold full" id="mUp" style="margin-top:8px">⬆ UPLOAD MUSIC</button><div class="msg" id="mMsg"></div>
+<div id="mList"></div><button class="btn dark full" id="mRf">↻ REFRESH</button></div>
 <div class="card"><h3 style="margin-top:0">🎡 SPIN (10,000 वाला) कंट्रोल</h3>
 <small>जैकपॉट कार</small><select id="sCar" style="width:100%;height:44px;background:#0b1a24;color:#fff;border:1px solid #2c4a5c;border-radius:8px"></select>
 <div class="row"><div><small>कितने SPIN में कार फंसे</small><input id="sN" type="number" min="1" value="50"></div><div><small>SPIN की कीमत 🪙</small><input id="sCost" type="number" min="1" value="10000"></div></div>
@@ -292,7 +299,7 @@ $("cUp").onclick=async()=>{ const nm=$("cName").value.trim().toUpperCase(); if(!
     msg("cMsg2","UPLOADED ✔ — खिलाड़ियों को गेम खुलते ही मिलेगी","ok"); CAR_DATA=null; CAR_BUF=null; $("cPrev").classList.add("hide"); $("cName").value=""; $("cFName").textContent=""; loadCars(); }catch(e){ msg("cMsg2",e.message,"bad"); } };
 let CIDX={};
 const BUILTIN=[["blue","BLUE CLASSIC"],["steel","STEEL TRUCK"],["monster","MONSTER XL"],["suv","BLACK SUV"],["gt","ORANGE GT"]];
-async function loadCars(){ try{ CIDX=(await api("GET","/carsIdx"))||{}; }catch(e){ msg("cLMsg",e.message,"bad"); return; }
+async function loadCars(){ loadMusic(); try{ CIDX=(await api("GET","/carsIdx"))||{}; }catch(e){ msg("cLMsg",e.message,"bad"); return; }
   const ks=Object.keys(CIDX).sort((a,b)=>(CIDX[b].at||0)-(CIDX[a].at||0));
   $("cList").innerHTML=ks.map(k=>{ const c=CIDX[k]; return `<div class="pk" data-k="${k}"><b>${esc(c.n)}</b> <small>${Math.round((c.sz||0)/1024)} KB</small><div class="row"><div>🪙 ${c.c} · 💎 ${c.d} · ⚡${Math.round((c.sp||0)*100)}%</div></div><div class="row"><button class="btn dark ce">✏ कीमत</button><button class="btn dark ct">${c.on===false?"OFF":"ON"}</button><button class="btn dark cd">🗑</button></div></div>`; }).join("")||"<small>अभी कोई कार अपलोड नहीं हुई</small>";
   $("cList").querySelectorAll(".pk").forEach(d=>{ const k=d.dataset.k;
@@ -302,6 +309,23 @@ async function loadCars(){ try{ CIDX=(await api("GET","/carsIdx"))||{}; }catch(e
   let sp={}; try{ sp=(await api("GET","/config/spin"))||{}; }catch(e){}
   $("sCar").innerHTML=BUILTIN.slice(1).map(b=>`<option value="${b[0]}">${b[1]} (गेम की)</option>`).join("")+ks.map(k=>`<option value="${k}">${esc(CIDX[k].n)}</option>`).join(""); if(sp.car) $("sCar").value=sp.car;
   $("sN").value=sp.n||50; $("sCost").value=sp.cost||10000; $("sOn").classList.toggle("on",sp.on!==false); }
+
+let MFILE=null,MIDX={};
+$("mPick").onclick=()=>$("mFile").click();
+$("mFile").onchange=()=>{ const f=$("mFile").files[0]; if(!f) return; if(f.size>9*1048576){ msg("mMsg","फ़ाइल 9 MB से बड़ी है","bad"); return; } MFILE=f; $("mFName").textContent=f.name+" · "+(f.size/1048576).toFixed(1)+" MB"; if(!$("mName").value) $("mName").value=f.name.replace(/\.[^.]+$/,"").slice(0,30); msg("mMsg","",""); };
+$("mUp").onclick=async()=>{ if(!MFILE){ msg("mMsg","पहले फ़ाइल चुनें","bad"); return; } const nm=$("mName").value.trim()||"SONG";
+  try{ msg("mMsg","अपलोड हो रहा है…",""); const b64=await new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(",")[1]||""); r.onerror=()=>no(new Error("फ़ाइल पढ़ नहीं सकी")); r.readAsDataURL(MFILE); });
+    const id="m"+Date.now().toString(36), slot=$("mSlot").value;
+    await api("PUT","/musicData/"+id,{d:b64});
+    await api("PUT","/musicIdx/"+id,{n:nm,slot:slot,t:MFILE.type||"audio/mpeg",sz:b64.length+2,on:true,v:Date.now(),at:Date.now()});
+    msg("mMsg","UPLOADED ✔ — खिलाड़ियों को गेम खुलते ही मिलेगा","ok"); MFILE=null; $("mFile").value=""; $("mName").value=""; $("mFName").textContent=""; loadMusic(); }catch(e){ msg("mMsg",e.message,"bad"); } };
+async function loadMusic(){ try{ MIDX=(await api("GET","/musicIdx"))||{}; }catch(e){ msg("mMsg",e.message,"bad"); return; }
+  const ks=Object.keys(MIDX).sort((a,b)=>(MIDX[b].at||0)-(MIDX[a].at||0));
+  $("mList").innerHTML=ks.map(k=>{ const c=MIDX[k]; return `<div class="pk" data-k="${k}"><b>${esc(c.n)}</b> <small>${c.slot==="lobby"?"🏠 LOBBY":"🏁 RACE"} · ${(c.sz/1048576).toFixed(1)} MB · ${c.on===false?"OFF":"ON"}</small><div class="row"><button class="btn dark mt">${c.on===false?"ON करें":"OFF करें"}</button><button class="btn dark md">🗑 हटाएं</button></div></div>`; }).join("")||"<small>अभी कोई म्यूज़िक नहीं</small>";
+  $("mList").querySelectorAll(".pk").forEach(d=>{ const k=d.dataset.k;
+    d.querySelector(".mt").onclick=async()=>{ try{ await api("PATCH","/musicIdx/"+k,{on:MIDX[k].on===false,v:Date.now()}); loadMusic(); }catch(e){ msg("mMsg",e.message,"bad"); } };
+    d.querySelector(".md").onclick=async()=>{ if(!confirm("यह म्यूज़िक हटाएं?")) return; try{ await api("DELETE","/musicIdx/"+k); await api("DELETE","/musicData/"+k); loadMusic(); }catch(e){ msg("mMsg",e.message,"bad"); } }; }); }
+$("mRf").onclick=loadMusic;
 $("cRf").onclick=loadCars; $("sOn").onclick=()=>$("sOn").classList.toggle("on");
 $("sSave").onclick=async()=>{ try{ await api("PUT","/config/spin",{on:$("sOn").classList.contains("on"),car:$("sCar").value,n:Math.max(1,+$("sN").value|0),cost:Math.max(1,+$("sCost").value|0),at:Date.now()}); msg("sMsg","SAVED ✔ — "+$("sN").value+" वें SPIN में कार फंसेगी","ok"); }catch(e){ msg("sMsg",e.message,"bad"); } };
 

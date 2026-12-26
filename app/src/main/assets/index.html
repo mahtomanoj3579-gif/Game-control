@@ -64,12 +64,24 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <div class="card"><h3 style="margin-top:0">📥 खिलाड़ियों के संदेश (INBOX)</h3><div id="inbox"></div><button class="btn dark full" id="inRf">↻ REFRESH</button></div></div>
 <div id="pShop" class="hide"><div class="card"><h3 style="margin-top:0">🛒 SHOP PACKS (विज्ञापन देखकर)</h3><div id="packs"></div><button class="btn gold full" id="pkSave">SAVE ALL — गेम में लागू</button><div class="msg" id="pkMsg"></div></div>
 <div class="card"><h3 style="margin-top:0">📈 SALES / बिक्री</h3><div class="g3" id="salesTot"></div><div id="sales"></div><button class="btn dark full" id="slRf">↻ REFRESH</button><div class="msg" id="slMsg"></div></div></div>
+<div id="pCars" class="hide"><div class="card"><h3 style="margin-top:0">🚗 नई कार अपलोड करें (.glb)</h3>
+<div style="color:#8fa8b8;font-size:12px;line-height:1.5">एक फ़ाइल = एक कार। गेम खुलते ही सब खिलाड़ियों में अपने आप डाउनलोड होकर बैग में आ जाएगी।</div>
+<input id="cFileG" type="file" accept="*/*" class="hide"><button class="btn dark full" id="cPick">📂 GLB फ़ाइल चुनें</button><div class="msg" id="cFName"></div>
+<input id="cName" placeholder="कार का नाम (जैसे RED DEMON)" maxlength="18"><div class="row"><div><small>🪙 COINS</small><input id="cCoin" type="number" value="100000"></div><div><small>💎 DIAMONDS</small><input id="cDia" type="number" value="50"></div><div><small>SPEED BONUS %</small><input id="cSp" type="number" value="3"></div></div>
+<img id="cPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px;background:#0b1a24"><div class="row"><button class="btn dark" id="cRot">🔄 घुमाएँ (आगे की दिशा)</button><button class="btn dark" id="cConv">👁 PREVIEW</button></div>
+<button class="btn gold full" id="cUp" style="margin-top:8px">⬆ UPLOAD TO GAME</button><div class="msg" id="cMsg2"></div></div>
+<div class="card"><h3 style="margin-top:0">🎡 SPIN (10,000 वाला) कंट्रोल</h3>
+<small>जैकपॉट कार</small><select id="sCar" style="width:100%;height:44px;background:#0b1a24;color:#fff;border:1px solid #2c4a5c;border-radius:8px"></select>
+<div class="row"><div><small>कितने SPIN में कार फंसे</small><input id="sN" type="number" min="1" value="50"></div><div><small>SPIN की कीमत 🪙</small><input id="sCost" type="number" min="1" value="10000"></div></div>
+<div class="chips"><div class="chip on" id="sOn">SPIN चालू</div></div><button class="btn gold full" id="sSave">SAVE SPIN</button><div class="msg" id="sMsg"></div></div>
+<div class="card"><h3 style="margin-top:0">📦 अपलोड की हुई कारें</h3><div id="cList"></div><button class="btn dark full" id="cRf">↻ REFRESH</button><div class="msg" id="cLMsg"></div></div></div>
 <button class="btn dark full" id="lo" style="margin:18px 0">LOGOUT</button>
-<div class="nav"><button id="nTop" class="on">🏆<br>TOP 1</button><button id="nCtl">🎛<br>CONTROL</button><button id="nMail">✉️<br>MAIL<b id="mCnt"></b></button><button id="nShop">🛒<br>SHOP</button></div></div>
+<div class="nav"><button id="nTop" class="on">🏆<br>TOP 1</button><button id="nCtl">🎛<br>CONTROL</button><button id="nMail">✉️<br>MAIL<b id="mCnt"></b></button><button id="nShop">🛒<br>SHOP</button><button id="nCars">🚗<br>CARS</button></div></div>
 </div>
 
 <div class="modal" id="md"><div class="sheet" id="sheet"></div></div>
 
+<script src="car3d.js"></script>
 <script>
 'use strict';
 const DB_URL="YOUR_FIREBASE_DB_URL";   // default database URL (can also be typed in the app: SETUP)
@@ -176,8 +188,8 @@ $("bSend").onclick=async()=>{ const l=$("bLink").value.trim(); if(!bImg&&!l){ ms
 $("bDel").onclick=async()=>{ if(!confirm("Broadcast हटाएं?")) return; try{ await api("DELETE","/broadcast"); msg("bMsgOut","REMOVED ✔","ok"); }catch(e){ msg("bMsgOut",e.message,"bad"); } };
 
 /* ---- pages ---- */
-function page(n){ ["Top","Ctl","Mail","Shop"].forEach(x=>{ $("p"+x).classList.toggle("hide",x!==n); $("n"+x).classList.toggle("on",x===n); }); if(n==="Shop"){ loadPacks(); loadSales(); } if(n==="Mail") loadInbox(); if(n==="Top") renderTop(); }
-$("nTop").onclick=()=>page("Top"); $("nCtl").onclick=()=>page("Ctl"); $("nShop").onclick=()=>page("Shop"); $("nMail").onclick=()=>page("Mail");
+function page(n){ ["Top","Ctl","Mail","Shop","Cars"].forEach(x=>{ $("p"+x).classList.toggle("hide",x!==n); $("n"+x).classList.toggle("on",x===n); }); if(n==="Shop"){ loadPacks(); loadSales(); } if(n==="Mail") loadInbox(); if(n==="Cars") loadCars(); if(n==="Top") renderTop(); }
+$("nTop").onclick=()=>page("Top"); $("nCtl").onclick=()=>page("Ctl"); $("nShop").onclick=()=>page("Shop"); $("nMail").onclick=()=>page("Mail"); $("nCars").onclick=()=>page("Cars");
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const uidOf=k=>10000000+parseInt(sha256(String(k)).slice(0,8),16)%90000000;
 const scoreOf=st=>(st.wins||0)*100+(st.podiums||0)*30+(st.played||0)*5;
@@ -223,6 +235,76 @@ $("uSend").onclick=async()=>{ const v=$("uVer").value.trim(), l=$("uLink").value
   if(!confirm("v"+v+" का अपडेट सभी खिलाड़ियों को भेजें?")) return;
   try{ await api("PUT","/config/update",{ver:v,link:l,note:$("uNote").value.trim(),force:$("uForce").classList.contains("on"),at:Date.now()}); msg("uMsg","SENT ✔ — गेम खुलते ही अपडेट स्क्रीन दिखेगी","ok"); loadUpd(); }catch(e){ msg("uMsg",e.message,"bad"); } };
 $("uDel").onclick=async()=>{ if(!confirm("अपडेट कमांड हटाएं?")) return; try{ await api("DELETE","/config/update"); msg("uMsg","REMOVED ✔","ok"); $("uCur").textContent="अभी कोई अपडेट नहीं भेजा"; }catch(e){ msg("uMsg",e.message,"bad"); } };
+
+/* ================= CARS: GLB -> compact model -> Firebase ================= */
+const CTN={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}, NCM={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+const GETF={5120:"getInt8",5121:"getUint8",5122:"getInt16",5123:"getUint16",5125:"getUint32",5126:"getFloat32"}, NORMF={5120:127,5121:255,5122:32767,5123:65535};
+function b64(u8){ let s=""; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+const mmul=(a,b)=>{ const o=new Array(16).fill(0); for(let i=0;i<4;i++)for(let j=0;j<4;j++){ let s=0; for(let k=0;k<4;k++) s+=a[k*4+j]*b[i*4+k]; o[i*4+j]=s; } return o; };
+function nodeM(n){ if(n.matrix) return n.matrix.slice(); const t=n.translation||[0,0,0],r=n.rotation||[0,0,0,1],s=n.scale||[1,1,1],[x,y,z,w]=r;
+  const R=[1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),0, 2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),0, 2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y),0]; const o=new Array(16).fill(0);
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++) o[i*4+j]=R[i*4+j]*s[i]; o[12]=t[0];o[13]=t[1];o[14]=t[2];o[15]=1; return o; }
+async function glbConvert(buf,rot){
+  const dv=new DataView(buf); if(dv.getUint32(0,true)!==0x46546C67) throw new Error("यह .glb फ़ाइल नहीं है");
+  const jl=dv.getUint32(12,true), J=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))), bin=buf.slice(20+jl+8), bd=new DataView(bin);
+  const acc=i=>{ const a=J.accessors[i], bv=J.bufferViews[a.bufferView], T=CTN[a.componentType], n=NCM[a.type], bpe=T.BYTES_PER_ELEMENT, off=(bv.byteOffset||0)+(a.byteOffset||0), st=bv.byteStride||n*bpe, g=GETF[a.componentType], nm=a.normalized?NORMF[a.componentType]:1, o=new Float32Array(a.count*n);
+    for(let k=0;k<a.count;k++)for(let c=0;c<n;c++) o[k*n+c]=bd[g](off+k*st+c*bpe,true)/nm; return o; };
+  const tmean={}; async function texMean(ti){ if(tmean[ti]!==undefined) return tmean[ti]; let r=null; try{ const im=J.images[J.textures[ti].source], bv=J.bufferViews[im.bufferView];
+      const bm=await createImageBitmap(new Blob([new Uint8Array(bin,bv.byteOffset||0,bv.byteLength)],{type:im.mimeType})); const c=document.createElement("canvas"); c.width=c.height=16; const x=c.getContext("2d"); x.drawImage(bm,0,0,16,16); const d=x.getImageData(0,0,16,16).data; let s=[0,0,0],cn=0;
+      for(let i=0;i<d.length;i+=4){ if(d[i+3]<40) continue; s[0]+=d[i];s[1]+=d[i+1];s[2]+=d[i+2];cn++; } if(cn) r=s.map(v=>Math.pow(v/cn/255,2.2)); }catch(e){} return tmean[ti]=r; }
+  const prims=[]; const walk=async(i,pm)=>{ const n=J.nodes[i], m=mmul(pm,nodeM(n)); if(n.mesh!=null) for(const p of J.meshes[n.mesh].primitives){ if(p.mode!=null&&p.mode!==4) continue;
+      const P=acc(p.attributes.POSITION), N=p.attributes.NORMAL!=null?acc(p.attributes.NORMAL):null, I=p.indices!=null?acc(p.indices):null, cnt=P.length/3; const W=new Float32Array(P.length), NN=new Float32Array(P.length);
+      for(let k=0;k<cnt;k++){ const x=P[k*3],y=P[k*3+1],z=P[k*3+2]; W[k*3]=m[0]*x+m[4]*y+m[8]*z+m[12]; W[k*3+1]=m[1]*x+m[5]*y+m[9]*z+m[13]; W[k*3+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
+        if(N){ const a=N[k*3],b=N[k*3+1],c=N[k*3+2]; let nx=m[0]*a+m[4]*b+m[8]*c, ny=m[1]*a+m[5]*b+m[9]*c, nz=m[2]*a+m[6]*b+m[10]*c; const l=Math.hypot(nx,ny,nz)||1; NN[k*3]=nx/l; NN[k*3+1]=ny/l; NN[k*3+2]=nz/l; } else NN[k*3+1]=1; }
+      let idx=I?Array.from(I):Array.from({length:cnt},(_,k)=>k); prims.push({W:W,N:NN,I:idx,mat:p.material}); }
+    for(const c of (n.children||[])) await walk(c,m); };
+  const I4=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]; for(const r of J.scenes[J.scene||0].nodes) await walk(r,I4);
+  if(!prims.length) throw new Error("मॉडल में कोई mesh नहीं मिली");
+  const bb=()=>{ const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; prims.forEach(p=>{ for(let k=0;k<p.W.length;k+=3) for(let c=0;c<3;c++){ const v=p.W[k+c]; if(v<mn[c])mn[c]=v; if(v>mx[c])mx[c]=v; } }); return [mn,mx]; };
+  const rotY=()=>prims.forEach(p=>{ for(let k=0;k<p.W.length;k+=3){ const x=p.W[k],z=p.W[k+2]; p.W[k]=z; p.W[k+2]=-x; const a=p.N[k],c=p.N[k+2]; p.N[k]=c; p.N[k+2]=-a; } });
+  let [mn,mx]=bb(); if((mx[0]-mn[0])>(mx[2]-mn[2])) rotY(); for(let i=0;i<(rot||0);i++) rotY(); [mn,mx]=bb();
+  const dx=mx[0]-mn[0],dy=mx[1]-mn[1],dz=mx[2]-mn[2]; const sc=Math.min(5/dz,4/dx,4/dy), cx=(mn[0]+mx[0])/2, cz=(mn[2]+mx[2])/2;
+  const mats=J.materials||[], groups={}, mcol={}; let total=0;
+  for(const p of prims){ const mt=mats[p.mat]||{}, pb=mt.pbrMetallicRoughness||{}, nm=(mt.name||"").toLowerCase(); let key; const bc=pb.baseColorFactor||[1,1,1,1];
+    if(/glass|window|windscreen|windshield/.test(nm)||(mt.alphaMode==="BLEND"&&bc[3]<.7)) key="glass"; else if(/tire|tyre|rubber/.test(nm)) key="tire"; else if(/tail|brake|rearlight/.test(nm)) key="tail"; else if(/head.?light|lamp|light|bulb/.test(nm)) key="light";
+    else { key="m"+(p.mat==null?"x":p.mat); if(!mcol[key]){ let c=[bc[0],bc[1],bc[2]]; if(pb.baseColorTexture){ const tm=await texMean(pb.baseColorTexture.index); if(tm) c=[c[0]*tm[0],c[1]*tm[1],c[2]*tm[2]]; } mcol[key]=c.map(v=>Math.round(Math.min(1,v)*1000)/1000); } }
+    (groups[key]=groups[key]||[]).push(p); total+=p.W.length/3; }
+  if(total>65000) throw new Error("मॉडल बहुत भारी ("+total+" vertices) — 65,000 से कम चाहिए");
+  const S=2,Q=2000, order=Object.keys(groups).sort((a,b)=>(a==="glass")-(b==="glass")), POS=[],NOR=[],IDX=[],meta=[]; let vo=0,to=0;
+  for(const k of order){ let gv=0,gt=0; for(const p of groups[k]){ for(let q=0;q<p.W.length;q+=3){ POS.push(Math.round((p.W[q]-cx)*sc*S*Q),Math.round((p.W[q+1]-mn[1])*sc*S*Q),Math.round((p.W[q+2]-cz)*sc*S*Q)); NOR.push(Math.round(p.N[q]*127),Math.round(p.N[q+1]*127),Math.round(p.N[q+2]*127)); }
+      for(const ix of p.I) IDX.push(ix+vo+gv); gv+=p.W.length/3; gt+=p.I.length/3; } meta.push({g:k,v:gv,t:gt,vo:vo,to:to}); vo+=gv; to+=gt; }
+  const cy=Math.round(dy*sc/2*S*10000)/10000, mm={}; Object.keys(mcol).forEach(k=>mm["u_"+k]=mcol[k]); meta.forEach(g=>{ if(mcol[g.g]) g.g="u_"+g.g; });
+  const d={meta:meta,q:Q,cx:0,cy:cy,cz:0,mats:mm,p:b64(new Uint8Array(new Int16Array(POS).buffer)),n:b64(new Uint8Array(new Int8Array(NOR).buffer)),i:b64(new Uint8Array(new Uint16Array(IDX).buffer))};
+  return {d:d,verts:total,tris:to,kb:Math.round(JSON.stringify(d).length/1024)}; }
+let CAR_BUF=null, CAR_ROT=0, CAR_DATA=null, PV=0;
+$("cPick").onclick=()=>$("cFileG").click();
+$("cFileG").onchange=async()=>{ const f=$("cFileG").files[0]; if(!f) return; CAR_BUF=await f.arrayBuffer(); CAR_ROT=0; $("cFName").textContent=f.name+" · "+(f.size/1048576).toFixed(1)+" MB"; if(!$("cName").value) $("cName").value=f.name.replace(/\.[^.]+$/,"").slice(0,18).toUpperCase(); conv(); };
+async function conv(){ if(!CAR_BUF){ msg("cMsg2","पहले GLB फ़ाइल चुनें","bad"); return; } msg("cMsg2","कन्वर्ट हो रहा है…",""); CAR_DATA=null;
+  try{ const r=await glbConvert(CAR_BUF,CAR_ROT); CAR_DATA=r.d; const id="_pv"+(++PV); Object.keys(r.d.mats).forEach(k=>Car3D.addMat(k,{c:r.d.mats[k],spec:.9,shin:90,refl:.4,emis:0}));
+    const u8=s=>{ const b=atob(s),a=new Uint8Array(b.length); for(let i=0;i<b.length;i++) a[i]=b.charCodeAt(i); return a.buffer; };
+    Car3D.register(id,{POS:new Int16Array(u8(r.d.p)),NOR:new Int8Array(u8(r.d.n)),IDX:new Uint16Array(u8(r.d.i)),meta:r.d.meta,q:r.d.q,cx:0,cy:r.d.cy,cz:0});
+    const im=$("cPrev"); im.src=Car3D.thumb(id,"#fff"); im.classList.remove("hide"); msg("cMsg2","READY ✔ · "+r.verts+" vertices · "+r.kb+" KB — गाड़ी का मुँह दाईं-नीचे (कैमरे की तरफ़ नहीं) दिखे तो 🔄 दबाएँ","ok"); }
+  catch(e){ msg("cMsg2",e.message,"bad"); } }
+$("cConv").onclick=conv; $("cRot").onclick=()=>{ CAR_ROT=(CAR_ROT+1)%4; conv(); };
+$("cUp").onclick=async()=>{ const nm=$("cName").value.trim().toUpperCase(); if(!CAR_DATA){ msg("cMsg2","पहले PREVIEW बनाएँ","bad"); return; } if(nm.length<2){ msg("cMsg2","कार का नाम डालें","bad"); return; }
+  const id="x"+Date.now().toString(36), sz=JSON.stringify(CAR_DATA).length; msg("cMsg2","अपलोड हो रहा है… "+Math.round(sz/1024)+" KB","");
+  try{ await api("PUT","/carsData/"+id,CAR_DATA); await api("PUT","/carsIdx/"+id,{n:nm,c:Math.max(0,+$("cCoin").value|0),d:Math.max(0,+$("cDia").value|0),sp:Math.max(0,Math.min(30,+$("cSp").value||0))/100,on:true,v:Date.now(),sz:sz,at:Date.now()});
+    msg("cMsg2","UPLOADED ✔ — खिलाड़ियों को गेम खुलते ही मिलेगी","ok"); CAR_DATA=null; CAR_BUF=null; $("cPrev").classList.add("hide"); $("cName").value=""; $("cFName").textContent=""; loadCars(); }catch(e){ msg("cMsg2",e.message,"bad"); } };
+let CIDX={};
+const BUILTIN=[["blue","BLUE CLASSIC"],["steel","STEEL TRUCK"],["monster","MONSTER XL"],["suv","BLACK SUV"],["gt","ORANGE GT"]];
+async function loadCars(){ try{ CIDX=(await api("GET","/carsIdx"))||{}; }catch(e){ msg("cLMsg",e.message,"bad"); return; }
+  const ks=Object.keys(CIDX).sort((a,b)=>(CIDX[b].at||0)-(CIDX[a].at||0));
+  $("cList").innerHTML=ks.map(k=>{ const c=CIDX[k]; return `<div class="pk" data-k="${k}"><b>${esc(c.n)}</b> <small>${Math.round((c.sz||0)/1024)} KB</small><div class="row"><div>🪙 ${c.c} · 💎 ${c.d} · ⚡${Math.round((c.sp||0)*100)}%</div></div><div class="row"><button class="btn dark ce">✏ कीमत</button><button class="btn dark ct">${c.on===false?"OFF":"ON"}</button><button class="btn dark cd">🗑</button></div></div>`; }).join("")||"<small>अभी कोई कार अपलोड नहीं हुई</small>";
+  $("cList").querySelectorAll(".pk").forEach(d=>{ const k=d.dataset.k;
+    d.querySelector(".ct").onclick=async()=>{ try{ await api("PATCH","/carsIdx/"+k,{on:CIDX[k].on===false,v:Date.now()}); loadCars(); }catch(e){ msg("cLMsg",e.message,"bad"); } };
+    d.querySelector(".cd").onclick=async()=>{ if(!confirm("यह कार हटाएं?")) return; try{ await api("DELETE","/carsIdx/"+k); await api("DELETE","/carsData/"+k); loadCars(); }catch(e){ msg("cLMsg",e.message,"bad"); } };
+    d.querySelector(".ce").onclick=async()=>{ const c=prompt("🪙 COINS",CIDX[k].c); if(c===null) return; const di=prompt("💎 DIAMONDS",CIDX[k].d); if(di===null) return; try{ await api("PATCH","/carsIdx/"+k,{c:Math.max(0,+c|0),d:Math.max(0,+di|0),v:Date.now()}); loadCars(); }catch(e){ msg("cLMsg",e.message,"bad"); } }; });
+  let sp={}; try{ sp=(await api("GET","/config/spin"))||{}; }catch(e){}
+  $("sCar").innerHTML=BUILTIN.slice(1).map(b=>`<option value="${b[0]}">${b[1]} (गेम की)</option>`).join("")+ks.map(k=>`<option value="${k}">${esc(CIDX[k].n)}</option>`).join(""); if(sp.car) $("sCar").value=sp.car;
+  $("sN").value=sp.n||50; $("sCost").value=sp.cost||10000; $("sOn").classList.toggle("on",sp.on!==false); }
+$("cRf").onclick=loadCars; $("sOn").onclick=()=>$("sOn").classList.toggle("on");
+$("sSave").onclick=async()=>{ try{ await api("PUT","/config/spin",{on:$("sOn").classList.contains("on"),car:$("sCar").value,n:Math.max(1,+$("sN").value|0),cost:Math.max(1,+$("sCost").value|0),at:Date.now()}); msg("sMsg","SAVED ✔ — "+$("sN").value+" वें SPIN में कार फंसेगी","ok"); }catch(e){ msg("sMsg",e.message,"bad"); } };
+
 if(store.get("in")==="1") enter();
 setInterval(()=>{ if(!$("vMain").classList.contains("hide")&&!$("md").classList.contains("on")) load(); },30000);
 </script></body></html>

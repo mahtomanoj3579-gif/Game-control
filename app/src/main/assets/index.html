@@ -70,6 +70,12 @@ h3{margin:12px 0 4px;color:var(--c);letter-spacing:2px;font-size:15px}
 <input id="cName" placeholder="कार का नाम (जैसे RED DEMON)" maxlength="18"><div class="row"><div><small>🪙 COINS</small><input id="cCoin" type="number" value="100000"></div><div><small>💎 DIAMONDS</small><input id="cDia" type="number" value="50"></div><div><small>SPEED BONUS %</small><input id="cSp" type="number" value="3"></div></div>
 <img id="cPrev" class="hide" style="width:100%;border-radius:10px;margin-top:8px;background:#0b1a24"><div class="row"><button class="btn dark" id="cRot">🔄 घुमाएँ (आगे की दिशा)</button><button class="btn dark" id="cConv">👁 PREVIEW</button></div>
 <button class="btn gold full" id="cUp" style="margin-top:8px">⬆ UPLOAD TO GAME</button><div class="msg" id="cMsg2"></div></div>
+<div class="card"><h3 style="margin-top:0">⚙ गेम की सेटिंग (पुराना हटाएं / क्रिसमस टेक्स्ट)</h3>
+<small>🎄 रेस से पहले का बड़ा संदेश (पहले: HAPPY CHRISTMAS)</small>
+<div class="chips"><div class="chip on" id="xOn">संदेश चालू</div></div><input id="xTxt" placeholder="संदेश का टेक्स्ट" maxlength="40" value="🎄 HAPPY CHRISTMAS 🎅">
+<small>🎵 गेम के पुराने गाने (बंद = हट जाएगा)</small><div class="chips" id="hsC"></div>
+<small>🚗 गेम की पुरानी कारें (बंद = बैग/लिस्ट से हट जाएगी; BLUE CLASSIC हमेशा रहती है)</small><div class="chips" id="hcC"></div>
+<button class="btn gold full" id="aSave" style="margin-top:8px">SAVE — गेम में लागू</button><div class="msg" id="aMsg"></div></div>
 <div class="card"><h3 style="margin-top:0">🎵 म्यूज़िक अपलोड (MP3)</h3>
 <div style="color:#8fa8b8;font-size:12px;line-height:1.5">अपलोड करते ही सब खिलाड़ियों के गेम खुलने पर डाउनलोड होगा (MB और % दिखेगा) और गेम में लग जाएगा। फ़ाइल 9 MB से छोटी रखें।</div>
 <input id="mFile" type="file" accept="audio/*,.mp3" class="hide"><button class="btn dark full" id="mPick">📂 म्यूज़िक फ़ाइल चुनें</button><div class="msg" id="mFName"></div>
@@ -299,7 +305,7 @@ $("cUp").onclick=async()=>{ const nm=$("cName").value.trim().toUpperCase(); if(!
     msg("cMsg2","UPLOADED ✔ — खिलाड़ियों को गेम खुलते ही मिलेगी","ok"); CAR_DATA=null; CAR_BUF=null; $("cPrev").classList.add("hide"); $("cName").value=""; $("cFName").textContent=""; loadCars(); }catch(e){ msg("cMsg2",e.message,"bad"); } };
 let CIDX={};
 const BUILTIN=[["blue","BLUE CLASSIC"],["steel","STEEL TRUCK"],["monster","MONSTER XL"],["suv","BLACK SUV"],["gt","ORANGE GT"]];
-async function loadCars(){ loadMusic(); try{ CIDX=(await api("GET","/carsIdx"))||{}; }catch(e){ msg("cLMsg",e.message,"bad"); return; }
+async function loadCars(){ loadMusic(); loadApp(); try{ CIDX=(await api("GET","/carsIdx"))||{}; }catch(e){ msg("cLMsg",e.message,"bad"); return; }
   const ks=Object.keys(CIDX).sort((a,b)=>(CIDX[b].at||0)-(CIDX[a].at||0));
   $("cList").innerHTML=ks.map(k=>{ const c=CIDX[k]; return `<div class="pk" data-k="${k}"><b>${esc(c.n)}</b> <small>${Math.round((c.sz||0)/1024)} KB</small><div class="row"><div>🪙 ${c.c} · 💎 ${c.d} · ⚡${Math.round((c.sp||0)*100)}%</div></div><div class="row"><button class="btn dark ce">✏ कीमत</button><button class="btn dark ct">${c.on===false?"OFF":"ON"}</button><button class="btn dark cd">🗑</button></div></div>`; }).join("")||"<small>अभी कोई कार अपलोड नहीं हुई</small>";
   $("cList").querySelectorAll(".pk").forEach(d=>{ const k=d.dataset.k;
@@ -326,6 +332,17 @@ async function loadMusic(){ try{ MIDX=(await api("GET","/musicIdx"))||{}; }catch
     d.querySelector(".mt").onclick=async()=>{ try{ await api("PATCH","/musicIdx/"+k,{on:MIDX[k].on===false,v:Date.now()}); loadMusic(); }catch(e){ msg("mMsg",e.message,"bad"); } };
     d.querySelector(".md").onclick=async()=>{ if(!confirm("यह म्यूज़िक हटाएं?")) return; try{ await api("DELETE","/musicIdx/"+k); await api("DELETE","/musicData/"+k); loadMusic(); }catch(e){ msg("mMsg",e.message,"bad"); } }; }); }
 $("mRf").onclick=loadMusic;
+
+const HSN=["Aaye Ho Meri Zindagi Mein","Mere Rang Mein Rangne Wali","Jidhar Dekhta Hun Udhar Tum Hi","Dekha Ek Khwab","Na Bujhlam"];
+async function loadApp(){ let c={}; try{ c=(await api("GET","/config/app"))||{}; }catch(e){ msg("aMsg",e.message,"bad"); return; }
+  const x=c.xmas||{}; $("xOn").classList.toggle("on",typeof x.on==="boolean"?x.on:Date.now()<new Date(2026,11,27,6,0,0).getTime()); if(x.text) $("xTxt").value=x.text;
+  const hs=c.hs||[], hc=c.hc||[];
+  $("hsC").innerHTML=HSN.map((n,i)=>`<div class="chip ${hs.indexOf(i+1)<0?"on":""}" data-s="${i+1}">${n}</div>`).join("");
+  $("hcC").innerHTML=BUILTIN.slice(1).map(b=>`<div class="chip ${hc.indexOf(b[0])<0?"on":""}" data-c="${b[0]}">${b[1]}</div>`).join("");
+  document.querySelectorAll("#hsC .chip,#hcC .chip").forEach(e=>e.onclick=()=>e.classList.toggle("on")); }
+$("xOn").onclick=()=>$("xOn").classList.toggle("on");
+$("aSave").onclick=async()=>{ const hs=[...document.querySelectorAll("#hsC .chip:not(.on)")].map(e=>+e.dataset.s), hc=[...document.querySelectorAll("#hcC .chip:not(.on)")].map(e=>e.dataset.c);
+  try{ await api("PATCH","/config/app",{xmas:{on:$("xOn").classList.contains("on"),text:$("xTxt").value.trim().slice(0,40)},hs:hs.length?hs:null,hc:hc.length?hc:null,at:Date.now()}); msg("aMsg","SAVED ✔ — गेम खुलते ही / 5 मिनट में लागू","ok"); }catch(e){ msg("aMsg",e.message,"bad"); } };
 $("cRf").onclick=loadCars; $("sOn").onclick=()=>$("sOn").classList.toggle("on");
 $("sSave").onclick=async()=>{ try{ await api("PUT","/config/spin",{on:$("sOn").classList.contains("on"),car:$("sCar").value,n:Math.max(1,+$("sN").value|0),cost:Math.max(1,+$("sCost").value|0),at:Date.now()}); msg("sMsg","SAVED ✔ — "+$("sN").value+" वें SPIN में कार फंसेगी","ok"); }catch(e){ msg("sMsg",e.message,"bad"); } };
 
